@@ -1,0 +1,31 @@
+[project]
+name = "complaint-triage"
+version = "0.1.0"
+description = "Arabic labor-complaint triage (category and urgency) on synthetic data."
+readme = "README.md"
+authors = [
+    { name = "Muath Alshammari", email = "223996249+Muath-S-Alshammari@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "scikit-learn>=1.9.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

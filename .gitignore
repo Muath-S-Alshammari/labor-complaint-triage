@@ -1,0 +1,22 @@
+# secrets
+.env
+*.pem
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# models and large files
+models/
+*.safetensors
+*.bin
+*.pt
+mlruns/
+
+# local only
+notebooks/_original/
+CLAUDE.md
+.claude/settings.local.json
