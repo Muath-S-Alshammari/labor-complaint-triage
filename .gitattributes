@@ -1,0 +1,2 @@
+# Frozen test files are hashed byte for byte; never convert their line endings.
+data/test/* -text
