@@ -8,10 +8,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from complaint_triage.split import dedup_split
-from complaint_triage.v1_data import generate_v1_templates, load_handwritten, v1_split
+from complaint_triage.v1_data import generate_v1_templates, load_seed_v1, v1_split
 
 ROOT = Path(__file__).resolve().parent.parent
-HANDWRITTEN = ROOT / "data" / "raw" / "handwritten_v1.csv"
+SEED_V1_CSV = ROOT / "data" / "raw" / "seed_v1.csv"
 OUT = ROOT / "results" / "near_dup_check.json"
 SEED = 42
 THRESHOLD = 0.8
@@ -47,7 +47,7 @@ def near_dup_report(train: list[tuple[str, str]], test: list[tuple[str, str]]) -
 
 
 def main() -> None:
-    rows = load_handwritten(HANDWRITTEN) + generate_v1_templates(SEED)
+    rows = load_seed_v1(SEED_V1_CSV) + generate_v1_templates(SEED)
     result = {
         "seed": SEED,
         "threshold": THRESHOLD,

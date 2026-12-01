@@ -4,30 +4,30 @@ import json
 import sys
 from pathlib import Path
 
-from complaint_triage.v1_data import generate_v1_templates, load_handwritten, v1_split
+from complaint_triage.v1_data import generate_v1_templates, load_seed_v1, v1_split
 
 ROOT = Path(__file__).resolve().parent.parent
-HANDWRITTEN = ROOT / "data" / "raw" / "handwritten_v1.csv"
+SEED_V1_CSV = ROOT / "data" / "raw" / "seed_v1.csv"
 OUT = ROOT / "results" / "audit_v1.json"
 SEED = 42
 
 
 def main() -> None:
-    handwritten = load_handwritten(HANDWRITTEN)
+    seed_v1 = load_seed_v1(SEED_V1_CSV)
     templates = generate_v1_templates(SEED)
-    rows = handwritten + templates
+    rows = seed_v1 + templates
     train, test = v1_split(rows)
 
     train_texts = {text for text, _ in train}
-    handwritten_texts = {text for text, _ in handwritten}
+    seed_v1_texts = {text for text, _ in seed_v1}
     leaked = [text for text, _ in test if text in train_texts]
-    leaked_handwritten = sum(text in handwritten_texts for text in leaked)
-    test_handwritten = sum(text in handwritten_texts for text, _ in test)
+    leaked_seed_v1 = sum(text in seed_v1_texts for text in leaked)
+    test_seed_v1 = sum(text in seed_v1_texts for text, _ in test)
 
     result = {
         "seed": SEED,
         "rows_total": len(rows),
-        "rows_handwritten": len(handwritten),
+        "rows_seed_v1": len(seed_v1),
         "rows_template": len(templates),
         "unique_texts": len({text for text, _ in rows}),
         "unique_template_texts": len({text for text, _ in templates}),
@@ -35,10 +35,10 @@ def main() -> None:
         "test_rows": len(test),
         "test_rows_in_train": len(leaked),
         "test_rows_in_train_pct": round(100 * len(leaked) / len(test), 2),
-        "test_handwritten_rows": test_handwritten,
-        "test_handwritten_rows_in_train": leaked_handwritten,
-        "test_template_rows": len(test) - test_handwritten,
-        "test_template_rows_in_train": len(leaked) - leaked_handwritten,
+        "test_seed_v1_rows": test_seed_v1,
+        "test_seed_v1_rows_in_train": leaked_seed_v1,
+        "test_template_rows": len(test) - test_seed_v1,
+        "test_template_rows_in_train": len(leaked) - leaked_seed_v1,
     }
 
     OUT.parent.mkdir(exist_ok=True)

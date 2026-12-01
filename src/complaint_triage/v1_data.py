@@ -1,4 +1,4 @@
-"""Reproduction of the v1 prototype data: hand-written rows, template generator, split."""
+"""Reproduction of the v1 prototype data: seed_v1 rows, template generator, split."""
 
 import csv
 import random
@@ -64,7 +64,7 @@ FILLERS = {
 PER_CATEGORY = 250
 
 
-def load_handwritten(path: Path) -> list[Row]:
+def load_seed_v1(path: Path) -> list[Row]:
     with path.open(encoding="utf-8", newline="") as f:
         return [(r["text"], r["label"]) for r in csv.DictReader(f)]
 

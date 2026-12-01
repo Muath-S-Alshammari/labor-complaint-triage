@@ -3,9 +3,9 @@ from pathlib import Path
 import pytest
 
 from complaint_triage.split import dedup_split
-from complaint_triage.v1_data import load_handwritten
+from complaint_triage.v1_data import load_seed_v1
 
-HANDWRITTEN = Path(__file__).resolve().parent.parent / "data" / "raw" / "handwritten_v1.csv"
+SEED_V1_CSV = Path(__file__).resolve().parent.parent / "data" / "raw" / "seed_v1.csv"
 
 LABELS = ["a", "b", "c"]
 # 20 distinct texts per label, each repeated 3 times: 180 rows, 60 unique.
@@ -59,7 +59,7 @@ def test_conflicting_labels_raise():
         dedup_split(rows)
 
 
-def test_handwritten_csv_shape():
-    rows = load_handwritten(HANDWRITTEN)
+def test_seed_v1_csv_shape():
+    rows = load_seed_v1(SEED_V1_CSV)
     assert len(rows) == 382
     assert len({label for _, label in rows}) == 5

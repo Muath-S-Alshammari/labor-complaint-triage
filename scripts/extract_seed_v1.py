@@ -1,4 +1,4 @@
-"""Extract the hand-written v1 examples from the prototype notebook into a CSV."""
+"""Extract the seed_v1 examples from the prototype notebook into a CSV."""
 
 import ast
 import csv
@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOK = ROOT / "notebooks" / "v1_prototype.ipynb"
-OUT = ROOT / "data" / "raw" / "handwritten_v1.csv"
+OUT = ROOT / "data" / "raw" / "seed_v1.csv"
 EXPECTED_ROWS = 382
 
 

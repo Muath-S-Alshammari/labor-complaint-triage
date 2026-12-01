@@ -1,0 +1,7 @@
+line,text,old,new,rule
+33,خصم من الراتب بسبب إجازة مرضية.,الأجور,الإجازات,Leave days deducted from salary -> الإجازات
+135,ما التزموا بالراتب المتفق عليه في العقد.,العقود,الأجور,Money owed but underpaid vs the contract -> الأجور
+148,ما دفعوا تعويض نهاية الخدمة حسب العقد.,العقود,الأجور,End-of-service pay -> الأجور
+160,ما التزموا بزيادة الراتب السنوية.,العقود,الأجور,Money owed but underpaid vs the contract -> الأجور
+162,تغيير الراتب بدون تعديل العقد.,العقود,الأجور,Money owed but underpaid vs the contract -> الأجور
+180,راتبي بالعقد غير اللي ينزل,العقود,الأجور,Money owed but underpaid vs the contract -> الأجور

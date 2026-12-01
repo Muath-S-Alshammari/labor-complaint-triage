@@ -57,8 +57,11 @@ table wins. "Rubric" means the urgency comes from the urgency table above.
 | Any dismissal, including retaliation | العقود | متوسط |
 | Hiring discrimination (nationality, gender, age, disability, tribe) | التوظيف | متوسط |
 | End-of-service pay, overtime pay, commissions, allowances | الأجور | rubric |
+| Money owed but unpaid or underpaid vs the contract (salary below contract, annual raise not applied, allowance in contract not paid) | الأجور | rubric |
+| A change to the contract terms themselves (renewed at a lower salary, terms rewritten) | العقود | rubric |
 | Whole salary deducted, leaving nothing to live on | الأجور | عاجل |
 | Leave days deducted from salary, or unpaid leave balance at contract end | الإجازات | rubric |
+| Work on a holiday or weekend | الأجور if compensation is asked as money; الإجازات if asked as a day off | rubric |
 | Work injury, unsafe site, housing conditions, harassment | بيئة العمل | rubric |
 | Unpaid mandatory meetings after hours | بيئة العمل | rubric |
 | Fake Saudization registration, visa fraud, recruitment fees | التوظيف | rubric |
