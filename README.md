@@ -3,6 +3,18 @@
 Arabic labor-complaint triage: predicts a complaint's category and urgency.
 A public re-implementation inspired by an internship project at HRSD. It uses synthetic data only and is not an official HRSD system.
 
+## Status
+
+Work in progress.
+
+Done:
+- v1 leakage audit: 72.17% of v1 test rows also appear in v1 train (results/audit_v1.json), so v1 scores are not trustworthy.
+- Frozen, human-reviewed test set v1 (data/test/test_v1.csv). Its hash is checked before every training build.
+- Training data v2: 881 rows after dedup and removal of near copies of test rows (results/train_build.json).
+- Tests for the split, freeze, build and raw-data checks (`uv run pytest`).
+
+Next: baselines, AraBERT fine-tuning, FastAPI service, Streamlit demo.
+
 ## Setup
 
 ```
@@ -12,6 +24,8 @@ uv run ruff check .
 ```
 
 ## v1 audit
+
+The v1 data comes from the internship notebook; see [notebooks/README.md](notebooks/README.md).
 
 ```
 uv run python scripts/extract_seed_v1.py       # notebook -> data/raw/seed_v1.csv
