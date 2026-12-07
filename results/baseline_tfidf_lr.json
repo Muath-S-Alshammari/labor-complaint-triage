@@ -1,0 +1,223 @@
+{
+  "train_rows": 881,
+  "test_rows": 200,
+  "test_sha256": "931ace11ea1eeda20a0ebaca30b4cc18f8cd314eede237a79ce16b9d78c5f0c7",
+  "random_seed": 42,
+  "sklearn_version": "1.9.1",
+  "c_grid": [
+    0.1,
+    0.3,
+    1,
+    3,
+    10,
+    30,
+    100,
+    300
+  ],
+  "targets": {
+    "category": {
+      "dummy_test_macro_f1": 0.06666666666666667,
+      "best_C": 3,
+      "cv_macro_f1_mean": 0.8696814695951369,
+      "cv_macro_f1_std": 0.02350232912616643,
+      "test_macro_f1": 0.8949616981077309,
+      "test_accuracy": 0.895,
+      "classification_report": {
+        "الأجور": {
+          "precision": 0.8974358974358975,
+          "recall": 0.875,
+          "f1-score": 0.8860759493670886,
+          "support": 40.0
+        },
+        "بيئة العمل": {
+          "precision": 0.8571428571428571,
+          "recall": 0.9,
+          "f1-score": 0.8780487804878049,
+          "support": 40.0
+        },
+        "العقود": {
+          "precision": 0.8780487804878049,
+          "recall": 0.9,
+          "f1-score": 0.8888888888888888,
+          "support": 40.0
+        },
+        "التوظيف": {
+          "precision": 0.8947368421052632,
+          "recall": 0.85,
+          "f1-score": 0.8717948717948718,
+          "support": 40.0
+        },
+        "الإجازات": {
+          "precision": 0.95,
+          "recall": 0.95,
+          "f1-score": 0.95,
+          "support": 40.0
+        },
+        "accuracy": 0.895,
+        "macro avg": {
+          "precision": 0.8954728754343645,
+          "recall": 0.8949999999999999,
+          "f1-score": 0.8949616981077307,
+          "support": 200.0
+        },
+        "weighted avg": {
+          "precision": 0.8954728754343645,
+          "recall": 0.895,
+          "f1-score": 0.8949616981077309,
+          "support": 200.0
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "الأجور",
+          "بيئة العمل",
+          "العقود",
+          "التوظيف",
+          "الإجازات"
+        ],
+        "matrix": [
+          [
+            35,
+            2,
+            2,
+            0,
+            1
+          ],
+          [
+            1,
+            36,
+            1,
+            2,
+            0
+          ],
+          [
+            1,
+            0,
+            36,
+            2,
+            1
+          ],
+          [
+            2,
+            2,
+            2,
+            34,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            38
+          ]
+        ]
+      },
+      "style_macro_f1": {
+        "code_mixed": {
+          "n": 3
+        },
+        "msa": {
+          "n": 36,
+          "macro_f1": 0.8045238095238096
+        },
+        "non_native": {
+          "n": 17
+        },
+        "saudi_colloquial": {
+          "n": 144,
+          "macro_f1": 0.9172104797803527
+        }
+      },
+      "hard_subset": {
+        "n": 37,
+        "macro_f1": 0.8226546003016593
+      }
+    },
+    "urgency": {
+      "dummy_test_macro_f1": 0.19047619047619047,
+      "best_C": 100,
+      "cv_macro_f1_mean": 0.7558940072043757,
+      "cv_macro_f1_std": 0.022460256262641993,
+      "test_macro_f1": 0.7273809523809524,
+      "test_accuracy": 0.725,
+      "classification_report": {
+        "عاجل": {
+          "precision": 0.7884615384615384,
+          "recall": 0.6833333333333333,
+          "f1-score": 0.7321428571428571,
+          "support": 60.0
+        },
+        "متوسط": {
+          "precision": 0.7,
+          "recall": 0.7,
+          "f1-score": 0.7,
+          "support": 80.0
+        },
+        "عادي": {
+          "precision": 0.7058823529411765,
+          "recall": 0.8,
+          "f1-score": 0.75,
+          "support": 60.0
+        },
+        "accuracy": 0.725,
+        "macro avg": {
+          "precision": 0.731447963800905,
+          "recall": 0.7277777777777779,
+          "f1-score": 0.7273809523809524,
+          "support": 200.0
+        },
+        "weighted avg": {
+          "precision": 0.7283031674208145,
+          "recall": 0.725,
+          "f1-score": 0.724642857142857,
+          "support": 200.0
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "عاجل",
+          "متوسط",
+          "عادي"
+        ],
+        "matrix": [
+          [
+            41,
+            16,
+            3
+          ],
+          [
+            7,
+            56,
+            17
+          ],
+          [
+            4,
+            8,
+            48
+          ]
+        ]
+      },
+      "style_macro_f1": {
+        "code_mixed": {
+          "n": 3
+        },
+        "msa": {
+          "n": 36,
+          "macro_f1": 0.705026455026455
+        },
+        "non_native": {
+          "n": 17
+        },
+        "saudi_colloquial": {
+          "n": 144,
+          "macro_f1": 0.7195686047165819
+        }
+      },
+      "hard_subset": {
+        "n": 37,
+        "macro_f1": 0.7876241405653169
+      }
+    }
+  }
+}
