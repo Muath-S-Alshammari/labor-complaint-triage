@@ -25,6 +25,7 @@ name = "complaint-triage"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "joblib" },
     { name = "scikit-learn" },
 ]
 
@@ -35,7 +36,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "scikit-learn", specifier = ">=1.9.1" }]
+requires-dist = [
+    { name = "joblib", specifier = ">=1.6.0" },
+    { name = "scikit-learn", specifier = ">=1.9.1" },
+]
 
 [package.metadata.requires-dev]
 dev = [
