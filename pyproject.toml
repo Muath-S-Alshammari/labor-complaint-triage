@@ -47,6 +47,7 @@ dev = [
 ]
 train = [
     "accelerate>=1.16.0",
+    "huggingface-hub>=2.6.0",
     "torch>=2.15.0",
     "transformers>=5.27.0",
 ]

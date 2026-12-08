@@ -112,6 +112,7 @@ dev = [
 ]
 train = [
     { name = "accelerate" },
+    { name = "huggingface-hub" },
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
     { name = "torch", version = "2.15.0+cu134", source = { registry = "https://download.pytorch.org/whl/cu134" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
     { name = "transformers" },
@@ -134,6 +135,7 @@ dev = [
 ]
 train = [
     { name = "accelerate", specifier = ">=1.16.0" },
+    { name = "huggingface-hub", specifier = ">=2.6.0" },
     { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32'", specifier = ">=2.15.0" },
     { name = "torch", marker = "sys_platform == 'linux' or sys_platform == 'win32'", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cu134" },
     { name = "transformers", specifier = ">=5.27.0" },
