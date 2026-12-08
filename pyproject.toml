@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.165.2",
     "joblib>=1.6.0",
     "numpy>=2.5.5",
     "scikit-learn>=1.9.1",
+    "uvicorn>=0.56.0",
 ]
 
 [build-system]
@@ -39,6 +41,7 @@ testpaths = ["tests"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
