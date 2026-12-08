@@ -1,5 +1,7 @@
 # labor-complaint-triage
 
+[![CI](https://github.com/Muath-S-Alshammari/labor-complaint-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/Muath-S-Alshammari/labor-complaint-triage/actions/workflows/ci.yml)
+
 Arabic labor-complaint triage: predicts a complaint's category and urgency.
 A public re-implementation inspired by an internship project at HRSD. It uses synthetic data only and is not an official HRSD system.
 
