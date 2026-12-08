@@ -56,20 +56,24 @@ def make_pipeline(C: float) -> Pipeline:
     return Pipeline([("features", features), ("clf", clf)])
 
 
+def macro_f1_subset(
+    y_true: list[str], y_pred: list[str], mask: list[bool]
+) -> dict[str, float | int]:
+    """n and macro-F1 over the rows where mask is True."""
+    idx = [i for i, m in enumerate(mask) if m]
+    f1 = f1_score(
+        [y_true[i] for i in idx], [y_pred[i] for i in idx], average="macro", zero_division=0
+    )
+    return {"n": len(idx), "macro_f1": float(f1)}
+
+
 def macro_f1_by_group(
     y_true: list[str], y_pred: list[str], groups: list[str]
 ) -> dict[str, dict[str, float | int]]:
     """n for every group; macro-F1 only for groups with at least MIN_GROUP_ROWS rows."""
     out: dict[str, dict[str, float | int]] = {}
     for group in sorted(set(groups)):
-        idx = [i for i, g in enumerate(groups) if g == group]
-        out[group] = {"n": len(idx)}
-        if len(idx) >= MIN_GROUP_ROWS:
-            f1 = f1_score(
-                [y_true[i] for i in idx],
-                [y_pred[i] for i in idx],
-                average="macro",
-                zero_division=0,
-            )
-            out[group]["macro_f1"] = float(f1)
+        mask = [g == group for g in groups]
+        n = sum(mask)
+        out[group] = macro_f1_subset(y_true, y_pred, mask) if n >= MIN_GROUP_ROWS else {"n": n}
     return out
