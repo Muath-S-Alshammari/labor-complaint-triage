@@ -19,6 +19,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from complaint_triage.baseline import (
     SEED,
     macro_f1_by_group,
+    macro_f1_subset,
     make_pipeline,
     read_verified_csv,
 )
@@ -58,10 +59,6 @@ def evaluate_target(
     # The only place the test set is scored.
     y_pred = model.predict(x_test).tolist()
 
-    hard = [i for i, r in enumerate(test) if r["hard"] == "1"]
-    hard_f1 = f1_score(
-        [y_test[i] for i in hard], [y_pred[i] for i in hard], average="macro", zero_division=0
-    )
     best = search.best_index_
     return {
         "dummy_test_macro_f1": float(dummy_f1),
@@ -78,7 +75,7 @@ def evaluate_target(
             "matrix": confusion_matrix(y_test, y_pred, labels=list(labels)).tolist(),
         },
         "style_macro_f1": macro_f1_by_group(y_test, y_pred, [r["style"] for r in test]),
-        "hard_subset": {"n": len(hard), "macro_f1": float(hard_f1)},
+        "hard_subset": macro_f1_subset(y_test, y_pred, [r["hard"] == "1" for r in test]),
     }
 
 

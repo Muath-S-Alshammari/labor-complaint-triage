@@ -2,6 +2,7 @@ import pytest
 
 from complaint_triage.baseline import (
     macro_f1_by_group,
+    macro_f1_subset,
     make_pipeline,
     preprocess,
     read_verified_csv,
@@ -36,6 +37,13 @@ def test_style_helper_skips_f1_for_groups_under_30():
     y = ["a", "b"] * 15 + ["a"] * 29
     result = macro_f1_by_group(y, y, groups)
     assert result == {"big": {"n": 30, "macro_f1": 1.0}, "small": {"n": 29}}
+
+
+def test_macro_f1_subset_uses_only_masked_rows():
+    y_true = ["a", "b", "a", "b"]
+    y_pred = ["a", "b", "b", "a"]
+    result = macro_f1_subset(y_true, y_pred, [True, True, False, False])
+    assert result == {"n": 2, "macro_f1": 1.0}
 
 
 def test_read_verified_csv_raises_on_mismatch(tmp_path):
