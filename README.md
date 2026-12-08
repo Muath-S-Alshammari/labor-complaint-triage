@@ -16,8 +16,9 @@ Done:
 - AraBERT fine-tuning (results/arabert.json).
 - Selective prediction: low-confidence AraBERT predictions go to human review (results/selective.json).
 - Results section below, generated from results/*.json by scripts/results_table.py.
+- FastAPI service for the AraBERT models (see Run the API).
 
-Next: FastAPI service, Streamlit demo.
+Next: Streamlit demo.
 
 ## Results
 
@@ -82,6 +83,20 @@ uv run python scripts/results_table.py                        # -> this section 
 uv sync
 uv run pytest
 uv run ruff check .
+```
+
+## Run the API
+
+Needs the trained models in models/ (or set MODELS_DIR) and results/selective.json for the review thresholds.
+
+```
+uv run --group train uvicorn complaint_triage.api:create_default_app --factory
+```
+
+POST /predict with `{"text": "..."}` returns category and urgency, each with label, confidence and needs_review. GET /health shows the device, models and thresholds. Open http://127.0.0.1:8000/docs for the Swagger UI.
+
+```
+uv run --group train python scripts/smoke_api.py   # loads the real models, posts 3 sample complaints
 ```
 
 ## v1 audit
