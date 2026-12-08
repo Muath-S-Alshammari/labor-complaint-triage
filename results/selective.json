@@ -1,0 +1,127 @@
+{
+  "confidence": "max softmax probability",
+  "threshold_rule": "lowest validation confidence t such that validation rows with confidence >= t reach target_accuracy; then applied once to the test set",
+  "target_accuracy": 0.95,
+  "threshold_note": "Validation also chose the saved seed for each model, so the threshold may be slightly optimistic.",
+  "validation_split": {
+    "source": "data/processed/train.csv",
+    "val_size": 0.15,
+    "split_seed": 42
+  },
+  "max_length": 128,
+  "accepted_macro_f1_note": "macro over labels present in the accepted rows",
+  "accuracy_at_coverage_note": "the round(coverage * n) most confident rows; ties at the cut count at their mean correctness",
+  "aurc_note": "risk = error rate; step-function area over coverage",
+  "ece_bins": 15,
+  "ece_binning": "equal-width (lo, hi] over [0, 1], top-label confidence",
+  "device": "cuda",
+  "precision": "float32; the test scores in results/arabert.json came from bf16 autocast, so a few borderline predictions differ",
+  "test_rows": 200,
+  "test_sha256": "931ace11ea1eeda20a0ebaca30b4cc18f8cd314eede237a79ce16b9d78c5f0c7",
+  "targets": {
+    "category": {
+      "model_path": "models/arabert_category",
+      "threshold": 0.7436811386724346,
+      "val_rows": 133,
+      "val": {
+        "accepted_rows": 106,
+        "coverage": 0.7969924812030075,
+        "accepted_accuracy": 0.9528301886792453
+      },
+      "test": {
+        "accepted_rows": 170,
+        "review_rows": 30,
+        "coverage": 0.85,
+        "accepted_accuracy": 0.9588235294117647,
+        "accepted_macro_f1": 0.9592847655347656,
+        "accuracy_at_coverage": [
+          {
+            "coverage": 1.0,
+            "rows": 200,
+            "accuracy": 0.91
+          },
+          {
+            "coverage": 0.9,
+            "rows": 180,
+            "accuracy": 0.9555555555555556
+          },
+          {
+            "coverage": 0.8,
+            "rows": 160,
+            "accuracy": 0.9625
+          },
+          {
+            "coverage": 0.7,
+            "rows": 140,
+            "accuracy": 0.9785714285714285
+          },
+          {
+            "coverage": 0.6,
+            "rows": 120,
+            "accuracy": 0.9833333333333333
+          },
+          {
+            "coverage": 0.5,
+            "rows": 100,
+            "accuracy": 0.99
+          }
+        ],
+        "aurc": 0.028791810125824206,
+        "ece": 0.07146331695785019
+      }
+    },
+    "urgency": {
+      "model_path": "models/arabert_urgency",
+      "threshold": 0.964940785125109,
+      "val_rows": 133,
+      "val": {
+        "accepted_rows": 74,
+        "coverage": 0.556390977443609,
+        "accepted_accuracy": 0.9594594594594594
+      },
+      "test": {
+        "accepted_rows": 114,
+        "review_rows": 86,
+        "coverage": 0.57,
+        "accepted_accuracy": 0.9473684210526315,
+        "accepted_macro_f1": 0.9473324213406292,
+        "accuracy_at_coverage": [
+          {
+            "coverage": 1.0,
+            "rows": 200,
+            "accuracy": 0.865
+          },
+          {
+            "coverage": 0.9,
+            "rows": 180,
+            "accuracy": 0.9
+          },
+          {
+            "coverage": 0.8,
+            "rows": 160,
+            "accuracy": 0.91875
+          },
+          {
+            "coverage": 0.7,
+            "rows": 140,
+            "accuracy": 0.95
+          },
+          {
+            "coverage": 0.6,
+            "rows": 120,
+            "accuracy": 0.95
+          },
+          {
+            "coverage": 0.5,
+            "rows": 100,
+            "accuracy": 0.94
+          }
+        ],
+        "aurc": 0.049007185810283335,
+        "ece": 0.06793271337174588,
+        "urgent_rows": 60,
+        "urgent_accepted_wrong": 0
+      }
+    }
+  }
+}

@@ -89,6 +89,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "joblib" },
+    { name = "numpy" },
     { name = "scikit-learn" },
 ]
 
@@ -107,6 +108,7 @@ train = [
 [package.metadata]
 requires-dist = [
     { name = "joblib", specifier = ">=1.6.0" },
+    { name = "numpy", specifier = ">=2.5.5" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
 ]
 
