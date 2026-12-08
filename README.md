@@ -14,6 +14,7 @@ Done:
 - Tests for the split, freeze, build and raw-data checks (`uv run pytest`).
 - TF-IDF + Logistic Regression baseline (results/baseline_tfidf_lr.json).
 - AraBERT fine-tuning (results/arabert.json).
+- Selective prediction: low-confidence AraBERT predictions go to human review (results/selective.json).
 - Results section below, generated from results/*.json by scripts/results_table.py.
 
 Next: FastAPI service, Streamlit demo.
@@ -37,6 +38,26 @@ Test macro-F1 by subset. The AraBERT columns are one model per target, the seed 
 | style: saudi_colloquial | 144 | 0.917 | 0.929 | 0.720 | 0.854 |
 | hard (hard = 1) | 37 | 0.823 | 0.869 | 0.788 | 0.885 |
 
+Selective prediction with the selected AraBERT models. A complaint goes to human review when its max softmax probability is below the threshold. The threshold was set on validation at 95% target accuracy, then applied once to the test set. Validation also chose the saved seed, so the threshold may be slightly optimistic.
+
+| Target | Threshold | Test coverage | Accepted accuracy | Accepted macro-F1 | Sent to review | AURC | ECE (15 bins) |
+|---|---|---|---|---|---|---|---|
+| category | 0.7437 | 85.0% | 0.959 | 0.959 | 30 | 0.029 | 0.071 |
+| urgency | 0.9649 | 57.0% | 0.947 | 0.947 | 86 | 0.049 | 0.068 |
+
+Test accuracy on the most confident rows at fixed coverage.
+
+| Coverage | Category | Urgency |
+|---|---|---|
+| 100% | 0.910 | 0.865 |
+| 90% | 0.956 | 0.900 |
+| 80% | 0.963 | 0.919 |
+| 70% | 0.979 | 0.950 |
+| 60% | 0.983 | 0.950 |
+| 50% | 0.990 | 0.940 |
+
+Urgency: 0 of 60 true عاجل test rows were auto-accepted with a wrong label.
+
 How to read these numbers:
 
 - All data, train and test, is synthetic (LLM-generated).
@@ -48,9 +69,10 @@ How to read these numbers:
 Reproduce:
 
 ```
-uv run python scripts/run_baseline.py                  # -> results/baseline_tfidf_lr.json
-uv run --group train python scripts/train_arabert.py   # -> results/arabert.json
-uv run python scripts/results_table.py                 # -> this section of README.md
+uv run python scripts/run_baseline.py                         # -> results/baseline_tfidf_lr.json
+uv run --group train python scripts/train_arabert.py          # -> results/arabert.json
+uv run --group train python scripts/selective_prediction.py   # -> results/selective.json
+uv run python scripts/results_table.py                        # -> this section of README.md
 ```
 <!-- results:end -->
 

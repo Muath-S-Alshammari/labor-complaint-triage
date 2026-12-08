@@ -13,9 +13,54 @@ def _f(x: float) -> str:
     return f"{x:.3f}"
 
 
-def render_block(baseline: dict, arabert: dict) -> str:
-    if baseline["test_sha256"] != arabert["test_sha256"]:
-        raise ValueError("baseline and AraBERT results were scored on different test sets")
+def _pct(x: float) -> str:
+    return f"{100 * x:.1f}%"
+
+
+def render_selective(selective: dict) -> list[str]:
+    s = selective["targets"]
+    lines = [
+        "Selective prediction with the selected AraBERT models. A complaint goes to human review"
+        " when its max softmax probability is below the threshold. The threshold was set on"
+        f" validation at {selective['target_accuracy']:.0%} target accuracy, then applied once to"
+        " the test set. Validation also chose the saved seed, so the threshold may be slightly"
+        " optimistic.",
+        "",
+        "| Target | Threshold | Test coverage | Accepted accuracy | Accepted macro-F1 "
+        f"| Sent to review | AURC | ECE ({selective['ece_bins']} bins) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for t in TARGETS:
+        r = s[t]["test"]
+        lines.append(
+            f"| {t} | {s[t]['threshold']:.4f} | {_pct(r['coverage'])} | {_f(r['accepted_accuracy'])}"
+            f" | {_f(r['accepted_macro_f1'])} | {r['review_rows']} | {_f(r['aurc'])}"
+            f" | {_f(r['ece'])} |"
+        )
+    urgency = s["urgency"]["test"]
+    lines += [
+        "",
+        "Test accuracy on the most confident rows at fixed coverage.",
+        "",
+        "| Coverage | Category | Urgency |",
+        "|---|---|---|",
+    ]
+    by_target = [s[t]["test"]["accuracy_at_coverage"] for t in TARGETS]
+    for points in zip(*by_target, strict=True):
+        lines.append(
+            f"| {points[0]['coverage']:.0%} | " + " | ".join(_f(p["accuracy"]) for p in points) + " |"
+        )
+    lines += [
+        "",
+        f"Urgency: {urgency['urgent_accepted_wrong']} of {urgency['urgent_rows']} true عاجل test"
+        " rows were auto-accepted with a wrong label.",
+    ]
+    return lines
+
+
+def render_block(baseline: dict, arabert: dict, selective: dict) -> str:
+    if not baseline["test_sha256"] == arabert["test_sha256"] == selective["test_sha256"]:
+        raise ValueError("baseline, AraBERT and selective results were scored on different test sets")
     b = baseline["targets"]
     a = arabert["targets"]
     n_seeds = len(arabert["hyperparameters"]["seeds"])
@@ -57,6 +102,7 @@ def render_block(baseline: dict, arabert: dict) -> str:
         lines.append(row(f"style: {s}", styles[s]["n"], lambda r, s=s: r["style_macro_f1"][s]))
     hard = b["category"]["hard_subset"]
     lines.append(row("hard (hard = 1)", hard["n"], lambda r: r["hard_subset"]))
+    lines += [""] + render_selective(selective)
 
     split = a["category"]
     lines += [
@@ -90,9 +136,10 @@ def render_block(baseline: dict, arabert: dict) -> str:
         "Reproduce:",
         "",
         "```",
-        "uv run python scripts/run_baseline.py                  # -> results/baseline_tfidf_lr.json",
-        "uv run --group train python scripts/train_arabert.py   # -> results/arabert.json",
-        "uv run python scripts/results_table.py                 # -> this section of README.md",
+        "uv run python scripts/run_baseline.py                         # -> results/baseline_tfidf_lr.json",
+        "uv run --group train python scripts/train_arabert.py          # -> results/arabert.json",
+        "uv run --group train python scripts/selective_prediction.py   # -> results/selective.json",
+        "uv run python scripts/results_table.py                        # -> this section of README.md",
         "```",
     ]
     return "\n".join(lines)
@@ -110,5 +157,6 @@ def build_readme(root: Path) -> str:
     results = root / "results"
     baseline = json.loads((results / "baseline_tfidf_lr.json").read_text(encoding="utf-8"))
     arabert = json.loads((results / "arabert.json").read_text(encoding="utf-8"))
+    selective = json.loads((results / "selective.json").read_text(encoding="utf-8"))
     readme = (root / "README.md").read_text(encoding="utf-8")
-    return update_readme(readme, render_block(baseline, arabert))
+    return update_readme(readme, render_block(baseline, arabert, selective))
