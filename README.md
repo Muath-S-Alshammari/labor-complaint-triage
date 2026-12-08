@@ -12,8 +12,47 @@ Done:
 - Frozen, human-reviewed test set v1 (data/test/test_v1.csv). Its hash is checked before every training build.
 - Training data v2: 881 rows after dedup and removal of near copies of test rows (results/train_build.json).
 - Tests for the split, freeze, build and raw-data checks (`uv run pytest`).
+- TF-IDF + Logistic Regression baseline (results/baseline_tfidf_lr.json).
+- AraBERT fine-tuning (results/arabert.json).
+- Results section below, generated from results/*.json by scripts/results_table.py.
 
-Next: baselines, AraBERT fine-tuning, FastAPI service, Streamlit demo.
+Next: FastAPI service, Streamlit demo.
+
+## Results
+
+<!-- results:start -->
+Test macro-F1.
+
+| Model | Category | Urgency |
+|---|---|---|
+| Majority-class dummy | 0.067 | 0.190 |
+| TF-IDF + LR | 0.895 | 0.727 |
+| AraBERT (mean ± std over 3 seeds) | 0.930 ± 0.027 | 0.855 ± 0.019 |
+
+Test macro-F1 by subset. The AraBERT columns are one model per target, the seed with the best validation macro-F1 (category: seed 43, urgency: seed 44), not the 3-seed mean.
+
+| Subset | n | Category TF-IDF + LR | Category AraBERT (selected) | Urgency TF-IDF + LR | Urgency AraBERT (selected) |
+|---|---|---|---|---|---|
+| style: msa | 36 | 0.805 | 0.849 | 0.705 | 0.858 |
+| style: saudi_colloquial | 144 | 0.917 | 0.929 | 0.720 | 0.854 |
+| hard (hard = 1) | 37 | 0.823 | 0.869 | 0.788 | 0.885 |
+
+How to read these numbers:
+
+- All data, train and test, is synthetic (LLM-generated).
+- The test set has 200 rows drafted with an LLM. Every label was reviewed by a human, the file is frozen with a SHA-256 hash, and it was checked for near duplicates against train.
+- AraBERT trains on 748 rows and holds out 133 for validation (early stopping and seed selection). TF-IDF + LR trains on all 881 rows (C chosen by cross-validation).
+- The test set was scored more than once during development. Baseline: the C grid was widened and lowercasing was added. AraBERT: max_epochs was raised from 6 to 10. Both changes came from cross-validation or validation scores, not test scores. Only the final runs are stored.
+- Style non_native (n 17) and code_mixed (n 3) are too small to score (groups under 30 rows get no macro-F1).
+
+Reproduce:
+
+```
+uv run python scripts/run_baseline.py                  # -> results/baseline_tfidf_lr.json
+uv run --group train python scripts/train_arabert.py   # -> results/arabert.json
+uv run python scripts/results_table.py                 # -> this section of README.md
+```
+<!-- results:end -->
 
 ## Setup
 
