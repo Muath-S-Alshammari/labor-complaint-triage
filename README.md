@@ -89,7 +89,7 @@ uv run ruff check .
 
 ## Run the API
 
-Needs the trained models in models/ (or set MODELS_DIR) and results/selective.json for the review thresholds.
+Needs the trained models in models/ (or set MODELS_DIR) and results/selective.json for the review thresholds. CATEGORY_MODEL and URGENCY_MODEL override each model with a local folder or a Hugging Face Hub repo id.
 
 ```
 uv run --group train uvicorn complaint_triage.api:create_default_app --factory

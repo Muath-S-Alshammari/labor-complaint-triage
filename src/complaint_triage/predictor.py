@@ -28,16 +28,19 @@ class AraBERTPredictor:
         self._tokenizers = {}
         self._models = {}
         for target, labels in TARGETS.items():
-            model_dir = models_dir / f"arabert_{target}"
+            # A local folder or a Hub repo id; from_pretrained accepts both.
+            source = os.environ.get(
+                f"{target.upper()}_MODEL", (models_dir / f"arabert_{target}").as_posix()
+            )
             # Same reason as in train_arabert.py: no Hub kernels.
             model = AutoModelForSequenceClassification.from_pretrained(
-                model_dir, use_kernels=False, dtype=torch.float32
+                source, use_kernels=False, dtype=torch.float32
             )
             if set(model.config.id2label.values()) != set(labels):
-                raise ValueError(f"{model_dir} labels {model.config.id2label} do not match {labels}")
+                raise ValueError(f"{source} labels {model.config.id2label} do not match {labels}")
             self._models[target] = model.to(self.device).eval()
-            self._tokenizers[target] = AutoTokenizer.from_pretrained(model_dir)
-            self.model_names[target] = model_dir.as_posix()
+            self._tokenizers[target] = AutoTokenizer.from_pretrained(source)
+            self.model_names[target] = source
 
     def predict_proba(self, text: str) -> dict[str, dict[str, float]]:
         """Per target, the softmax probability of each label."""
