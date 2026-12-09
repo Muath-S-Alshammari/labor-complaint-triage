@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+data/
+models/
+notebooks/
+mlruns/
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.claude
+.env
+*.pem

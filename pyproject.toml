@@ -19,11 +19,26 @@ dependencies = [
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
 
-# PyTorch publishes no CUDA wheels for macOS, so macOS falls back to PyPI.
+# serve gets CPU-only torch (the Docker image), train gets CUDA torch; they cannot share one env.
+[tool.uv]
+conflicts = [
+    [
+        { group = "serve" },
+        { group = "train" },
+    ],
+]
+
+# PyTorch publishes no CUDA wheels for macOS, so macOS falls back to PyPI for train.
 [tool.uv.sources]
 torch = [
-    { index = "pytorch-cu134", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-cpu", group = "serve" },
+    { index = "pytorch-cu134", group = "train", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-cu134"
@@ -44,6 +59,11 @@ dev = [
     "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+]
+serve = [
+    "huggingface-hub>=2.6.0",
+    "torch>=2.15.0",
+    "transformers>=5.27.0",
 ]
 train = [
     "accelerate>=1.16.0",

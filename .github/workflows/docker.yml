@@ -1,0 +1,82 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - src/**
+      - pyproject.toml
+      - uv.lock
+      - results/selective.json
+      - scripts/docker_smoke.py
+      - .github/workflows/docker.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - src/**
+      - pyproject.toml
+      - uv.lock
+      - results/selective.json
+      - scripts/docker_smoke.py
+      - .github/workflows/docker.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: complaint-triage:ci
+      CONTAINER: triage
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # No network at all: proves the models are in the image and nothing is fetched at runtime.
+      - name: Start container
+        run: docker run -d --name "$CONTAINER" --network none "$IMAGE"
+
+      # Polls the image's own HEALTHCHECK, which calls /health.
+      - name: Wait for /health
+        run: |
+          for _ in $(seq 1 100); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' "$CONTAINER")
+            echo "health: $status"
+            case "$status" in
+              healthy) exit 0 ;;
+              unhealthy) exit 1 ;;
+            esac
+            if [ "$(docker inspect --format '{{.State.Running}}' "$CONTAINER")" != "true" ]; then
+              echo "container exited"
+              exit 1
+            fi
+            sleep 3
+          done
+          echo "timed out waiting for /health"
+          exit 1
+
+      - name: Test /predict
+        run: docker exec -i "$CONTAINER" python - < scripts/docker_smoke.py
+
+      - name: Container logs
+        if: failure()
+        run: docker logs "$CONTAINER"

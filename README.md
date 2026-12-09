@@ -101,6 +101,17 @@ POST /predict with `{"text": "..."}` returns category and urgency, each with lab
 uv run --group train python scripts/smoke_api.py   # loads the real models, posts 3 sample complaints
 ```
 
+## Docker
+
+The image serves the API on CPU. Both models are downloaded from the Hugging Face Hub at build time, pinned to a commit hash in the Dockerfile, so the container needs no network at runtime.
+
+```
+docker build -t complaint-triage .
+docker run --rm -p 8000:8000 complaint-triage
+```
+
+CI builds the image on every pull request that touches it, runs it without network access, and checks /health, one /predict call and the 2000-character limit (.github/workflows/docker.yml). The image is not pushed to any registry.
+
 ## v1 audit
 
 The v1 data comes from the internship notebook; see [notebooks/README.md](notebooks/README.md).
