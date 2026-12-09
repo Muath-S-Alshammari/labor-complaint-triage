@@ -5,6 +5,7 @@ Needs the train dependency group.
 
 import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
 
 import torch
@@ -18,7 +19,8 @@ TARGETS = {"category": CATEGORIES, "urgency": URGENCIES}
 
 
 class AraBERTPredictor:
-    def __init__(self) -> None:
+    def __init__(self, sources: Mapping[str, str] | None = None) -> None:
+        """sources: a local folder or Hub repo id for each target; default from the environment."""
         models_dir = Path(os.environ.get("MODELS_DIR", "models"))
         self.thresholds = load_thresholds(SELECTIVE_JSON)
         # Truncate the same way as during training and threshold selection.
@@ -29,7 +31,7 @@ class AraBERTPredictor:
         self._models = {}
         for target, labels in TARGETS.items():
             # A local folder or a Hub repo id; from_pretrained accepts both.
-            source = os.environ.get(
+            source = sources[target] if sources else os.environ.get(
                 f"{target.upper()}_MODEL", (models_dir / f"arabert_{target}").as_posix()
             )
             # Same reason as in train_arabert.py: no Hub kernels.
