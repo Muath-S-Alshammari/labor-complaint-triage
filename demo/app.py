@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping
 import gradio as gr
 
 from complaint_triage.labels import GITHUB_URL, repo_id
-from complaint_triage.routing import MAX_TEXT_CHARS, Decision, route
+from complaint_triage.routing import MAX_TEXT_CHARS, Decision, triage
 
 # On a ZeroGPU Space, importing spaces sends the startup report that the platform waits for.
 # It must run before torch is imported (load_predictor). Off Spaces it is not installed.
@@ -33,6 +33,14 @@ DISCLAIMER_AR = (
 )
 TARGET_NAMES = {"category": "الفئة", "urgency": "درجة الاستعجال"}
 URGENCY_TAGS = {"عاجل": "urgent", "متوسط": "medium", "عادي": "normal"}
+SAFETY_NAMES = {
+    "harassment": "تحرش",
+    "assault": "اعتداء",
+    "threat": "تهديد",
+    "injury": "إصابة",
+    "fire_gas": "حريق أو غاز",
+    "self_harm": "إيذاء النفس",
+}
 # Same commits as the root Dockerfile: the thresholds in results/selective.json hold only for
 # these weights. push_space.py refuses to upload if they differ.
 MODEL_REVISIONS = {
@@ -258,13 +266,20 @@ def classify(text: str, predict_proba: PredictProba, thresholds: Mapping[str, fl
             '<div class="ct-banner ct-banner-error" role="alert">'
             f"<strong>{ERROR_TITLE}</strong><span>{ERROR_MESSAGE}</span></div>"
         )
-    decisions = {t: route(probs[t], thresholds[t]) for t in TARGET_NAMES}
-    low = [TARGET_NAMES[t] for t, d in decisions.items() if d.needs_review]
-    if low:
+    result = triage(text, probs, thresholds)
+    decisions = result.decisions
+    if result.needs_review:
+        reasons = []
+        if result.safety_signals:
+            names = "، ".join(SAFETY_NAMES[s] for s in result.safety_signals)
+            reasons.append(f"أحيلت الشكوى إلى المراجعة لأنها تحتوي على مؤشرات سلامة: {names}.")
+        low = [TARGET_NAMES[t] for t, d in decisions.items() if d.needs_review]
+        if low:
+            reasons.append(f"الثقة أقل من حد القبول في {' و'.join(low)}.")
         banner = (
             '<div class="ct-banner ct-banner-review" role="status">'
             "<strong>تحويل إلى مراجعة بشرية</strong>"
-            f"<span>الثقة أقل من حد القبول في {' و'.join(low)}.</span></div>"
+            f"<span>{' '.join(reasons)}</span></div>"
         )
     else:
         banner = (

@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from complaint_triage.safety import SAFETY_TERMS
+
 gr = pytest.importorskip("gradio")
 
 APP = Path(__file__).resolve().parent.parent / "demo" / "app.py"
@@ -61,6 +63,30 @@ def test_needs_review_below_threshold():
     assert "الثقة أقل من حد القبول في درجة الاستعجال." in out
     assert "توجيه تلقائي" not in out
     assert out.count("ct-fill-low") == 1
+
+
+def test_safety_signal_banner_names_concepts_and_keeps_labels():
+    fake = FakePredictor()
+    out = app.classify("اليوم المدير لمسني وضربني", fake.predict_proba, THRESHOLDS)
+    assert "<strong>تحويل إلى مراجعة بشرية</strong>" in out
+    assert "لأنها تحتوي على مؤشرات سلامة: تحرش، اعتداء." in out
+    assert "حد القبول في" not in out
+    assert "توجيه تلقائي" not in out
+    # Labels and confidence bars stay as the models decided.
+    assert '<p class="ct-label">الأجور</p>' in out
+    assert '<span class="ct-tag ct-tag-urgent">عاجل</span>' in out
+    assert "ct-fill-low" not in out
+
+
+def test_safety_and_low_confidence_reasons_both_shown():
+    fake = FakePredictor({**CONFIDENT, "category": {"الأجور": 0.6, "العقود": 0.4}})
+    out = app.classify("صار حريق في السكن", fake.predict_proba, THRESHOLDS)
+    assert "مؤشرات سلامة: حريق أو غاز." in out
+    assert "الثقة أقل من حد القبول في الفئة." in out
+
+
+def test_every_safety_concept_has_an_arabic_name():
+    assert set(app.SAFETY_NAMES) == set(SAFETY_TERMS)
 
 
 def test_label_is_escaped():

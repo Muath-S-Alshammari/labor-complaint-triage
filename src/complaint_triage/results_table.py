@@ -58,9 +58,50 @@ def render_selective(selective: dict) -> list[str]:
     return lines
 
 
-def render_block(baseline: dict, arabert: dict, selective: dict) -> str:
-    if not baseline["test_sha256"] == arabert["test_sha256"] == selective["test_sha256"]:
-        raise ValueError("baseline, AraBERT and selective results were scored on different test sets")
+def render_safety(safety: dict) -> list[str]:
+    t = safety["test"]
+    tr = safety["train"]
+    terms = safety["term_list"]
+
+    def by_urgency(r: dict) -> str:
+        return ", ".join(
+            f"{u} {r['flagged_by_true_urgency'][u]} of {r['rows_by_true_urgency'][u]}"
+            for u in r["rows_by_true_urgency"]
+        )
+
+    lines = [
+        f"Safety escalation. A frozen term list (version {terms['version']}, sha256"
+        f" {terms['sha256'][:12]}) sends a complaint to human review when it matches. It never"
+        " changes a model label. Before = thresholds only; after = thresholds or a safety term.",
+        "",
+        "| Test | Before | After |",
+        "|---|---|---|",
+    ]
+    rows = [
+        ("Urgency coverage", "urgency", "coverage", _pct),
+        ("Urgency accepted accuracy", "urgency", "accepted_accuracy", _f),
+        ("True عاجل auto-accepted with wrong urgency", "urgency", "urgent_auto_wrong", str),
+        ("Auto-routed (both targets)", "overall", "coverage", _pct),
+        ("Auto-routed accuracy (both labels right)", "overall", "accepted_accuracy", _f),
+        ("True عاجل auto-routed with a wrong label", "overall", "urgent_auto_wrong", str),
+    ]
+    for name, part, key, fmt in rows:
+        lines.append(f"| {name} | {fmt(t[part]['before'][key])} | {fmt(t[part]['after'][key])} |")
+    lines += [
+        "",
+        f"Flagged: {t['flagged_rows']} of {t['rows']} test rows ({_pct(t['flagged_rate'])}; by"
+        f" true urgency {by_urgency(t)}) and {tr['flagged_rows']} of {tr['rows']} training rows"
+        f" ({_pct(tr['flagged_rate'])}; {by_urgency(tr)}).",
+    ]
+    return lines
+
+
+def render_block(baseline: dict, arabert: dict, selective: dict, safety: dict) -> str:
+    shas = {r["test_sha256"] for r in (baseline, arabert, selective, safety)}
+    if len(shas) != 1:
+        raise ValueError(
+            "baseline, AraBERT, selective and safety results were scored on different test sets"
+        )
     b = baseline["targets"]
     a = arabert["targets"]
     n_seeds = len(arabert["hyperparameters"]["seeds"])
@@ -103,6 +144,7 @@ def render_block(baseline: dict, arabert: dict, selective: dict) -> str:
     hard = b["category"]["hard_subset"]
     lines.append(row("hard (hard = 1)", hard["n"], lambda r: r["hard_subset"]))
     lines += [""] + render_selective(selective)
+    lines += [""] + render_safety(safety)
 
     split = a["category"]
     lines += [
@@ -139,6 +181,7 @@ def render_block(baseline: dict, arabert: dict, selective: dict) -> str:
         "uv run python scripts/run_baseline.py                         # -> results/baseline_tfidf_lr.json",
         "uv run --group train python scripts/train_arabert.py          # -> results/arabert.json",
         "uv run --group train python scripts/selective_prediction.py   # -> results/selective.json",
+        "uv run --group train python scripts/safety_eval.py            # -> results/safety.json",
         "uv run python scripts/results_table.py                        # -> this section of README.md",
         "```",
     ]
@@ -158,5 +201,6 @@ def build_readme(root: Path) -> str:
     baseline = json.loads((results / "baseline_tfidf_lr.json").read_text(encoding="utf-8"))
     arabert = json.loads((results / "arabert.json").read_text(encoding="utf-8"))
     selective = json.loads((results / "selective.json").read_text(encoding="utf-8"))
+    safety = json.loads((results / "safety.json").read_text(encoding="utf-8"))
     readme = (root / "README.md").read_text(encoding="utf-8")
-    return update_readme(readme, render_block(baseline, arabert, selective))
+    return update_readme(readme, render_block(baseline, arabert, selective, safety))

@@ -17,7 +17,9 @@ Research prototype on synthetic data. Not an official HRSD system.
 
 Paste an Arabic labor complaint to get its category (5 labels) and urgency (3 labels) from two
 fine-tuned AraBERT models. A prediction is marked for human review when its confidence is below
-the threshold chosen on validation data.
+the threshold chosen on validation data, or when the complaint mentions a safety indicator
+(harassment, assault, threat, injury, fire or gas, self-harm). The safety rule never changes a
+model label.
 
 The app uses the text only to compute the prediction; it does not store or log it.
 

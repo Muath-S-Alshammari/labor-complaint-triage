@@ -44,6 +44,20 @@ def test_predict_returns_both_targets():
         "category": {"label": "الأجور", "confidence": 0.95, "needs_review": False},
         "urgency": {"label": "عاجل", "confidence": 0.97, "needs_review": False},
         "needs_review": False,
+        "safety_signals": [],
+        "review_reasons": [],
+    }
+
+
+def test_safety_signal_forces_review_and_keeps_labels():
+    text = "اليوم المدير لمسني بطريقة غير لائقه"
+    body = client().post("/predict", json={"text": text}).json()
+    assert body == {
+        "category": {"label": "الأجور", "confidence": 0.95, "needs_review": False},
+        "urgency": {"label": "عاجل", "confidence": 0.97, "needs_review": False},
+        "needs_review": True,
+        "safety_signals": ["harassment"],
+        "review_reasons": ["safety_harassment"],
     }
 
 
@@ -87,3 +101,4 @@ def test_needs_review_when_either_target_needs_review(target, probs):
     other = "urgency" if target == "category" else "category"
     assert not body[other]["needs_review"]
     assert body["needs_review"]
+    assert body["review_reasons"] == [f"low_confidence_{target}"]
