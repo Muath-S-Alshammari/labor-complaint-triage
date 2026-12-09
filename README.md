@@ -24,7 +24,7 @@ Done:
 - GitHub Actions CI: ruff and pytest on every push to main and every pull request.
 - Both AraBERT models published on the Hugging Face Hub with generated model cards.
 - Docker image for the API, built and tested in CI (see Docker).
-- Live demo: Gradio app on a ZeroGPU Hugging Face Space (see Demo).
+- Live demo: Gradio app on a Hugging Face Space, models on CPU, no login or quota (see Demo).
 
 ## Results
 
@@ -123,6 +123,8 @@ CI builds the image on every pull request that touches it, runs it without netwo
 ## Demo
 
 The [live demo](https://huggingface.co/spaces/Muath-S-Alshammari/labor-complaint-triage-demo) is a Gradio app (demo/app.py) on a Hugging Face Space with ZeroGPU hardware. It loads both models from the Hub at the same commits the Dockerfile pins, and marks a prediction for human review with the thresholds from results/selective.json, the same rule as the API. It does not store or log the complaint text.
+
+Inference runs on the Space's CPU in float32, not on the ZeroGPU GPU. ZeroGPU charges each GPU call to the visitor's daily quota, and a visitor who is not logged in ran out after two or three classifications. On CPU no quota is used, so anyone can try it without an account. The app still imports the `spaces` package, which sends the startup report that ZeroGPU hardware waits for; it defines no `@spaces.GPU` function. If a prediction fails, the page shows a short Arabic message instead of an error.
 
 Run it locally with the models in models/ (without MODELS_DIR it downloads them from the Hub):
 

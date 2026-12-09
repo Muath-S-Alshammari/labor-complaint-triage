@@ -1,10 +1,15 @@
-"""Gradio demo of the AraBERT complaint triage models, for a ZeroGPU Space.
+"""Gradio demo of the AraBERT complaint triage models, on a ZeroGPU Space.
+
+The models run on the CPU, never in a @spaces.GPU call: ZeroGPU charges every GPU call to the
+visitor's daily quota, and a visitor without an account runs out after a few classifications.
 
 The Space loads the models from the Hub at pinned revisions. Local run with the local models:
 MODELS_DIR=models uv run --group serve --group demo python demo/app.py
 """
 
+import contextlib
 import html
+import logging
 import os
 from collections.abc import Callable, Mapping
 
@@ -13,16 +18,12 @@ import gradio as gr
 from complaint_triage.labels import GITHUB_URL, repo_id
 from complaint_triage.routing import MAX_TEXT_CHARS, Decision, route
 
-# Must run before torch is imported (load_predictor): on ZeroGPU, spaces patches CUDA.
-try:
-    import spaces
+# On a ZeroGPU Space, importing spaces sends the startup report that the platform waits for.
+# It must run before torch is imported (load_predictor). Off Spaces it is not installed.
+with contextlib.suppress(ImportError):
+    import spaces  # noqa: F401
 
-    gpu = spaces.GPU(duration=20)
-except ImportError:
-    # The Space always has spaces; off ZeroGPU its decorator is a no-op, as this one is.
-    def gpu(fn):
-        return fn
-
+logger = logging.getLogger(__name__)
 
 TITLE = "تصنيف شكاوى العمل"
 SUBTITLE = "يصنّف الشكوى حسب الفئة ودرجة الاستعجال، ويحوّل الحالات غير المؤكدة إلى مراجعة بشرية."
@@ -62,6 +63,8 @@ GUIDANCE = (
     " وثقة النموذج في كل منهما، وهل تحتاج الشكوى إلى مراجعة بشرية."
 )
 EMPTY_MESSAGE = "اكتب نص الشكوى أو اختر مثالا أولا."
+ERROR_TITLE = "تعذّر التصنيف الآن"
+ERROR_MESSAGE = "الخدمة مشغولة حاليًا، حاول بعد قليل."
 
 THEME = gr.themes.Base(
     primary_hue=gr.themes.colors.teal,
@@ -167,6 +170,7 @@ CSS = """
 .ct-banner span { font-size: 0.925rem; }
 .ct-banner-auto { background: var(--ct-ok-bg); border-color: var(--ct-ok-border); border-inline-start-color: var(--ct-accent); color: var(--ct-ok-text); }
 .ct-banner-review { background: var(--ct-warn-bg); border-color: var(--ct-warn-border); border-inline-start-color: var(--ct-warn-fill); color: var(--ct-warn-text); }
+.ct-banner-error { background: var(--ct-red-bg); border-color: var(--ct-red-border); border-inline-start-color: var(--ct-red-text); color: var(--ct-red-text); }
 .ct-cards { display: grid; gap: 16px; }
 .ct-card {
   padding: 18px 20px; border: 1px solid var(--border-color-primary); border-radius: 8px;
@@ -244,7 +248,16 @@ def classify(text: str, predict_proba: PredictProba, thresholds: Mapping[str, fl
         return message_html(EMPTY_MESSAGE)
     if len(text) > MAX_TEXT_CHARS:
         return message_html(f"النص أطول من {MAX_TEXT_CHARS} حرف.")
-    probs = predict_proba(text)
+    try:
+        probs = predict_proba(text)
+    except Exception:
+        # A raised error would make Gradio show its own English error card. The traceback goes to
+        # the Space logs; the complaint text does not.
+        logger.exception("prediction failed")
+        return (
+            '<div class="ct-banner ct-banner-error" role="alert">'
+            f"<strong>{ERROR_TITLE}</strong><span>{ERROR_MESSAGE}</span></div>"
+        )
     decisions = {t: route(probs[t], thresholds[t]) for t in TARGET_NAMES}
     low = [TARGET_NAMES[t] for t, d in decisions.items() if d.needs_review]
     if low:
@@ -318,26 +331,22 @@ def load_predictor():
     # Imported here so that importing this module (the tests) needs neither torch nor models.
     from complaint_triage.predictor import AraBERTPredictor
 
-    if "MODELS_DIR" in os.environ:
-        return AraBERTPredictor()
-    from huggingface_hub import snapshot_download
+    sources = None
+    if "MODELS_DIR" not in os.environ:
+        from huggingface_hub import snapshot_download
 
-    return AraBERTPredictor(
-        {
+        sources = {
             t: snapshot_download(repo_id(t), revision=rev, allow_patterns=MODEL_FILES)
             for t, rev in MODEL_REVISIONS.items()
         }
-    )
+    # Explicit: on ZeroGPU, spaces makes torch report CUDA as available outside @spaces.GPU.
+    return AraBERTPredictor(sources, device="cpu")
 
 
 if __name__ == "__main__":
     predictor = load_predictor()
 
-    @gpu
-    def predict_proba(text: str) -> dict[str, dict[str, float]]:
-        return predictor.predict_proba(text)
-
     def handle(text: str) -> str:
-        return classify(text, predict_proba, predictor.thresholds)
+        return classify(text, predictor.predict_proba, predictor.thresholds)
 
     build_demo(handle).launch(**LAUNCH_OPTIONS)

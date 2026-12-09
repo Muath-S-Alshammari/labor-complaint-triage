@@ -1,4 +1,6 @@
 import importlib.util
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -24,12 +26,15 @@ app = load_app()
 
 
 class FakePredictor:
-    def __init__(self, probs=CONFIDENT):
+    def __init__(self, probs=CONFIDENT, error=None):
         self.probs = probs
+        self.error = error
         self.calls = []
 
     def predict_proba(self, text):
         self.calls.append(text)
+        if self.error:
+            raise self.error
         return self.probs
 
 
@@ -79,6 +84,29 @@ def test_too_long_input_does_not_call_model():
     out = app.classify("ا" * 2001, fake.predict_proba, THRESHOLDS)
     assert "2000" in out
     assert fake.calls == []
+
+
+def test_prediction_error_shows_arabic_banner(caplog):
+    fake = FakePredictor(error=RuntimeError("worker crashed"))
+    text = next(iter(app.SAMPLES.values()))
+    out = app.classify(text, fake.predict_proba, THRESHOLDS)
+    assert fake.calls == [text]
+    assert 'class="ct-banner ct-banner-error" role="alert"' in out
+    assert app.ERROR_MESSAGE in out
+    assert "ct-card" not in out
+    assert "worker crashed" not in out
+    assert "worker crashed" in caplog.text
+    assert text not in caplog.text
+
+
+def test_load_predictor_runs_on_cpu(monkeypatch):
+    calls = []
+    fake = types.ModuleType("complaint_triage.predictor")
+    fake.AraBERTPredictor = lambda *args, **kwargs: calls.append((args, kwargs))
+    monkeypatch.setitem(sys.modules, "complaint_triage.predictor", fake)
+    monkeypatch.setenv("MODELS_DIR", "models")
+    app.load_predictor()
+    assert calls == [((None,), {"device": "cpu"})]
 
 
 def test_launch_options():

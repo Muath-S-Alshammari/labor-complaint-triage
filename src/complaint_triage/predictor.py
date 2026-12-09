@@ -19,13 +19,18 @@ TARGETS = {"category": CATEGORIES, "urgency": URGENCIES}
 
 
 class AraBERTPredictor:
-    def __init__(self, sources: Mapping[str, str] | None = None) -> None:
-        """sources: a local folder or Hub repo id for each target; default from the environment."""
+    def __init__(
+        self, sources: Mapping[str, str] | None = None, device: str | None = None
+    ) -> None:
+        """sources: a local folder or Hub repo id for each target; default from the environment.
+
+        device: "cpu" or "cuda"; default cuda when torch reports it available.
+        """
         models_dir = Path(os.environ.get("MODELS_DIR", "models"))
         self.thresholds = load_thresholds(SELECTIVE_JSON)
         # Truncate the same way as during training and threshold selection.
         self.max_length = json.loads(SELECTIVE_JSON.read_text(encoding="utf-8"))["max_length"]
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.model_names = {}
         self._tokenizers = {}
         self._models = {}
