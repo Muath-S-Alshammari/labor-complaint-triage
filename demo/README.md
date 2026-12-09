@@ -21,6 +21,10 @@ the threshold chosen on validation data.
 
 The app uses the text only to compute the prediction; it does not store or log it.
 
+The models run on CPU, not on the ZeroGPU GPU. GPU calls count against each visitor's daily
+ZeroGPU quota, which runs out after a few classifications without a login. On CPU there is no
+quota, so you can try it without an account.
+
 - Source and evaluation: https://github.com/Muath-S-Alshammari/labor-complaint-triage
 - Category model: https://huggingface.co/Muath-S-Alshammari/labor-complaint-triage-arabert-category
 - Urgency model: https://huggingface.co/Muath-S-Alshammari/labor-complaint-triage-arabert-urgency
