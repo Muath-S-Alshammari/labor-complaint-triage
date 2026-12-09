@@ -1,4 +1,4 @@
-"""Rewrite the README Results block from results/baseline_tfidf_lr.json, arabert.json and selective.json."""
+"""Rewrite the README Results block from results/baseline_tfidf_lr.json, arabert.json, selective.json and safety.json."""
 
 from pathlib import Path
 

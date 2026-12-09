@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from complaint_triage.routing import MAX_TEXT_CHARS, route
+from complaint_triage.routing import MAX_TEXT_CHARS, triage
 
 
 class Predictor(Protocol):
@@ -42,6 +42,8 @@ class PredictResponse(BaseModel):
     category: TargetPrediction
     urgency: TargetPrediction
     needs_review: bool
+    safety_signals: list[str]
+    review_reasons: list[str]
 
 
 def create_app(predictor: Predictor) -> FastAPI:
@@ -68,13 +70,12 @@ def create_app(predictor: Predictor) -> FastAPI:
 
     @app.post("/predict")
     def predict(req: PredictRequest) -> PredictResponse:
-        probs = predictor.predict_proba(req.text)
-        out = {
-            target: TargetPrediction(**vars(route(probs[target], predictor.thresholds[target])))
-            for target in ("category", "urgency")
-        }
+        result = triage(req.text, predictor.predict_proba(req.text), predictor.thresholds)
         return PredictResponse(
-            **out, needs_review=any(p.needs_review for p in out.values())
+            **{t: TargetPrediction(**vars(d)) for t, d in result.decisions.items()},
+            needs_review=result.needs_review,
+            safety_signals=result.safety_signals,
+            review_reasons=result.review_reasons,
         )
 
     return app

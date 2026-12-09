@@ -25,6 +25,7 @@ Done:
 - Both AraBERT models published on the Hugging Face Hub with generated model cards.
 - Docker image for the API, built and tested in CI (see Docker).
 - Live demo: Gradio app on a Hugging Face Space, models on CPU, no login or quota (see Demo).
+- Rule-based safety escalation next to the models: safety terms force human review (results/safety.json, see Safety escalation).
 
 ## Results
 
@@ -67,6 +68,19 @@ Test accuracy on the most confident rows at fixed coverage.
 
 Urgency: 0 of 60 true عاجل test rows were auto-accepted with a wrong label.
 
+Safety escalation. A frozen term list (version v1, sha256 77ae9d0608e6) sends a complaint to human review when it matches. It never changes a model label. Before = thresholds only; after = thresholds or a safety term.
+
+| Test | Before | After |
+|---|---|---|
+| Urgency coverage | 57.0% | 52.5% |
+| Urgency accepted accuracy | 0.947 | 0.943 |
+| True عاجل auto-accepted with wrong urgency | 0 | 0 |
+| Auto-routed (both targets) | 50.0% | 46.0% |
+| Auto-routed accuracy (both labels right) | 0.910 | 0.902 |
+| True عاجل auto-routed with a wrong label | 0 | 0 |
+
+Flagged: 12 of 200 test rows (6.0%; by true urgency عاجل 12 of 60, متوسط 0 of 80, عادي 0 of 60) and 24 of 881 training rows (2.7%; عاجل 21 of 160, متوسط 3 of 395, عادي 0 of 326).
+
 How to read these numbers:
 
 - All data, train and test, is synthetic (LLM-generated).
@@ -81,6 +95,7 @@ Reproduce:
 uv run python scripts/run_baseline.py                         # -> results/baseline_tfidf_lr.json
 uv run --group train python scripts/train_arabert.py          # -> results/arabert.json
 uv run --group train python scripts/selective_prediction.py   # -> results/selective.json
+uv run --group train python scripts/safety_eval.py            # -> results/safety.json
 uv run python scripts/results_table.py                        # -> this section of README.md
 ```
 <!-- results:end -->
@@ -103,11 +118,17 @@ uv run --group serve uvicorn complaint_triage.api:create_default_app --factory
 
 The serve group installs CPU-only PyTorch. `--group train` also works and runs on the GPU if there is one; the two groups cannot share one environment, so uv reinstalls torch when you switch.
 
-POST /predict with `{"text": "..."}` returns category and urgency, each with label, confidence and needs_review. GET /health shows the device, models and thresholds. Open http://127.0.0.1:8000/docs for the Swagger UI.
+POST /predict with `{"text": "..."}` returns category and urgency, each with label, confidence and needs_review, plus the overall needs_review, safety_signals (concept names, never the matched text) and review_reasons (low_confidence_category, low_confidence_urgency, safety_<concept>). GET /health shows the device, models and thresholds. Open http://127.0.0.1:8000/docs for the Swagger UI.
 
 ```
 uv run --group serve python scripts/smoke_api.py   # loads the real models, posts 3 sample complaints
 ```
+
+## Safety escalation
+
+The models are frozen; this rule sits next to them. src/complaint_triage/safety.py lists Arabic terms for six concepts: harassment, assault, threat, injury, fire or gas, and self-harm. A complaint that contains one of them goes to human review, even when both models are confident. The rule only adds a review reason. It never changes a model label and never auto-accepts a complaint the thresholds sent to review. The API returns the matched concept names, and the demo names them in Arabic in its review banner.
+
+The terms come from the عاجل rubric and boundary table in docs/labeling_guide.md, plus common Saudi colloquial forms of the same concepts. Threat and self-harm are not named in the guide; they fall under its "risk to safety". The list was written without looking at any test or training rows. It was then frozen: tests/test_safety.py pins its version and SHA-256, and the list was evaluated once afterwards (scripts/safety_eval.py, results/safety.json). Matching runs on normalized text with whole-word boundaries and allows attached particles (و، ف، ب، ل، ال), so إضراب does not match ضرب. Known over-flag: a threat of dismissal (يهددنا بالفصل) counts as a threat.
 
 ## Docker
 
@@ -122,7 +143,7 @@ CI builds the image on every pull request that touches it, runs it without netwo
 
 ## Demo
 
-The [live demo](https://huggingface.co/spaces/Muath-S-Alshammari/labor-complaint-triage-demo) is a Gradio app (demo/app.py) on a Hugging Face Space with ZeroGPU hardware. It loads both models from the Hub at the same commits the Dockerfile pins, and marks a prediction for human review with the thresholds from results/selective.json, the same rule as the API. It does not store or log the complaint text.
+The [live demo](https://huggingface.co/spaces/Muath-S-Alshammari/labor-complaint-triage-demo) is a Gradio app (demo/app.py) on a Hugging Face Space with ZeroGPU hardware. It loads both models from the Hub at the same commits the Dockerfile pins, and marks a prediction for human review with the thresholds from results/selective.json and the safety terms, the same rules as the API. It does not store or log the complaint text.
 
 Inference runs on the Space's CPU in float32, not on the ZeroGPU GPU. ZeroGPU charges each GPU call to the visitor's daily quota, and a visitor who is not logged in ran out after two or three classifications. On CPU no quota is used, so anyone can try it without an account. The app still imports the `spaces` package, which sends the startup report that ZeroGPU hardware waits for; it defines no `@spaces.GPU` function. If a prediction fails, the page shows a short Arabic message instead of an error.
 

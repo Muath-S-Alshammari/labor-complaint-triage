@@ -1,0 +1,96 @@
+{
+  "rule": "a complaint goes to human review if either model's confidence is below its threshold or the text matches a safety term; the rule never changes a model label and never accepts a row the thresholds sent to review",
+  "term_list": {
+    "version": "v1",
+    "sha256": "77ae9d0608e673b2eb4892fc1f3449504cd2d99e9a774e9689d5a48a3f8d2dea",
+    "sha256_of": "compact UTF-8 JSON of {version, terms}",
+    "source": "docs/labeling_guide.md (عاجل rubric and boundary table) plus Saudi colloquial forms of the same concepts; frozen before this evaluation",
+    "terms_per_concept": {
+      "harassment": 13,
+      "assault": 23,
+      "threat": 14,
+      "injury": 25,
+      "fire_gas": 17,
+      "self_harm": 8
+    }
+  },
+  "thresholds": {
+    "category": 0.7436811386724346,
+    "urgency": 0.964940785125109
+  },
+  "device": "cuda",
+  "precision": "float32, one text at a time as in the API; results/selective.json used padded batches, so a borderline confidence can differ slightly and the 'before' numbers may not match it exactly",
+  "notes": {
+    "urgency": "auto = urgency confidence >= threshold, and after the rule also no safety signal; accuracy and urgent_auto_wrong use the urgency label",
+    "overall": "auto = needs_review is false (before: thresholds only; after: thresholds or safety signal); correct = both labels right; urgent_auto_wrong counts true عاجل rows auto-routed with either label wrong",
+    "train": "flag rate of the rule alone on the training set; no model is run"
+  },
+  "test_sha256": "931ace11ea1eeda20a0ebaca30b4cc18f8cd314eede237a79ce16b9d78c5f0c7",
+  "test": {
+    "rows": 200,
+    "flagged_rows": 12,
+    "flagged_rate": 0.06,
+    "rows_by_true_urgency": {
+      "عاجل": 60,
+      "متوسط": 80,
+      "عادي": 60
+    },
+    "flagged_by_true_urgency": {
+      "عاجل": 12,
+      "متوسط": 0,
+      "عادي": 0
+    },
+    "flagged_by_concept": {
+      "harassment": 1,
+      "assault": 1,
+      "threat": 5,
+      "injury": 3,
+      "fire_gas": 2,
+      "self_harm": 0
+    },
+    "urgency": {
+      "before": {
+        "auto_rows": 114,
+        "coverage": 0.57,
+        "accepted_accuracy": 0.9473684210526315,
+        "urgent_auto_wrong": 0
+      },
+      "after": {
+        "auto_rows": 105,
+        "coverage": 0.525,
+        "accepted_accuracy": 0.9428571428571428,
+        "urgent_auto_wrong": 0
+      }
+    },
+    "overall": {
+      "before": {
+        "auto_rows": 100,
+        "coverage": 0.5,
+        "accepted_accuracy": 0.91,
+        "urgent_auto_wrong": 0
+      },
+      "after": {
+        "auto_rows": 92,
+        "coverage": 0.46,
+        "accepted_accuracy": 0.9021739130434783,
+        "urgent_auto_wrong": 0
+      }
+    }
+  },
+  "train": {
+    "source": "data/processed/train.csv",
+    "rows": 881,
+    "flagged_rows": 24,
+    "flagged_rate": 0.02724177071509648,
+    "rows_by_true_urgency": {
+      "عاجل": 160,
+      "متوسط": 395,
+      "عادي": 326
+    },
+    "flagged_by_true_urgency": {
+      "عاجل": 21,
+      "متوسط": 3,
+      "عادي": 0
+    }
+  }
+}
