@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/Muath-S-Alshammari/labor-complaint-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/Muath-S-Alshammari/labor-complaint-triage/actions/workflows/ci.yml)
 
+[Live demo](https://huggingface.co/spaces/Muath-S-Alshammari/labor-complaint-triage-demo) on Hugging Face Spaces.
+
 Arabic labor-complaint triage: predicts a complaint's category and urgency.
 A public re-implementation inspired by an internship project at HRSD. It uses synthetic data only and is not an official HRSD system.
 
@@ -19,10 +21,14 @@ Done:
 - Selective prediction: low-confidence AraBERT predictions go to human review (results/selective.json).
 - Results section below, generated from results/*.json by scripts/results_table.py.
 - FastAPI service for the AraBERT models (see Run the API).
-
-Next: Streamlit demo.
+- GitHub Actions CI: ruff and pytest on every push to main and every pull request.
+- Both AraBERT models published on the Hugging Face Hub with generated model cards.
+- Docker image for the API, built and tested in CI (see Docker).
+- Live demo: Gradio app on a ZeroGPU Hugging Face Space (see Demo).
 
 ## Results
+
+The selected AraBERT models are on the Hugging Face Hub: [category](https://huggingface.co/Muath-S-Alshammari/labor-complaint-triage-arabert-category) and [urgency](https://huggingface.co/Muath-S-Alshammari/labor-complaint-triage-arabert-urgency).
 
 <!-- results:start -->
 Test macro-F1.
@@ -92,13 +98,15 @@ uv run ruff check .
 Needs the trained models in models/ (or set MODELS_DIR) and results/selective.json for the review thresholds. CATEGORY_MODEL and URGENCY_MODEL override each model with a local folder or a Hugging Face Hub repo id.
 
 ```
-uv run --group train uvicorn complaint_triage.api:create_default_app --factory
+uv run --group serve uvicorn complaint_triage.api:create_default_app --factory
 ```
+
+The serve group installs CPU-only PyTorch. `--group train` also works and runs on the GPU if there is one; the two groups cannot share one environment, so uv reinstalls torch when you switch.
 
 POST /predict with `{"text": "..."}` returns category and urgency, each with label, confidence and needs_review. GET /health shows the device, models and thresholds. Open http://127.0.0.1:8000/docs for the Swagger UI.
 
 ```
-uv run --group train python scripts/smoke_api.py   # loads the real models, posts 3 sample complaints
+uv run --group serve python scripts/smoke_api.py   # loads the real models, posts 3 sample complaints
 ```
 
 ## Docker
@@ -111,6 +119,23 @@ docker run --rm -p 8000:8000 complaint-triage
 ```
 
 CI builds the image on every pull request that touches it, runs it without network access, and checks /health, one /predict call and the 2000-character limit (.github/workflows/docker.yml). The image is not pushed to any registry.
+
+## Demo
+
+The [live demo](https://huggingface.co/spaces/Muath-S-Alshammari/labor-complaint-triage-demo) is a Gradio app (demo/app.py) on a Hugging Face Space with ZeroGPU hardware. It loads both models from the Hub at the same commits the Dockerfile pins, and marks a prediction for human review with the thresholds from results/selective.json, the same rule as the API. It does not store or log the complaint text.
+
+Run it locally with the models in models/ (without MODELS_DIR it downloads them from the Hub):
+
+```
+MODELS_DIR=models uv run --group serve --group demo python demo/app.py
+```
+
+Publish it to the Space in one commit. The script uploads only the files the app needs and refuses to upload if the app's model commits differ from the Dockerfile's or the Gradio version differs from uv.lock:
+
+```
+uv run --group serve python scripts/push_space.py --dry-run   # print the file list and README; upload nothing
+uv run --group serve python scripts/push_space.py
+```
 
 ## v1 audit
 

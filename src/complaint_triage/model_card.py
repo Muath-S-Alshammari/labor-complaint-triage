@@ -3,10 +3,9 @@
 import json
 from pathlib import Path
 
+from complaint_triage.labels import GITHUB_URL, repo_id
 from complaint_triage.results_table import MIN_GROUP_N, PREVIOUS_MAX_EPOCHS
 
-GITHUB_URL = "https://github.com/Muath-S-Alshammari/labor-complaint-triage"
-HUB_NAMESPACE = "Muath-S-Alshammari"
 TARGETS = ("category", "urgency")
 DISCLAIMER = "Not an official HRSD system. Trained and evaluated on synthetic data only."
 EXAMPLE_TEXT = "لم يصرف لي راتب الشهرين الماضيين ولا أحد يرد علي"
@@ -25,10 +24,6 @@ GLOSSES = {
     "متوسط": "medium: ongoing financial or contractual harm without direct danger",
     "عادي": "normal: inquiries, minor or administrative issues",
 }
-
-
-def repo_id(target: str) -> str:
-    return f"{HUB_NAMESPACE}/labor-complaint-triage-arabert-{target}"
 
 
 def _f(x: float) -> str:

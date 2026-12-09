@@ -12,6 +12,7 @@ from pathlib import Path
 
 from huggingface_hub import CommitOperationAdd, HfApi
 
+from complaint_triage.local_paths import check_no_local_paths
 from complaint_triage.model_card import TARGETS, build_model_card, card_labels, repo_id
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,13 +22,6 @@ ARABERT_JSON = ROOT / "results" / "arabert.json"
 UPLOAD_FILES = ("config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json")
 
 
-def local_path_needles() -> list[str]:
-    paths = {str(ROOT), ROOT.as_posix(), str(Path.home()), Path.home().as_posix()}
-    # JSON files store Windows backslashes escaped.
-    paths |= {p.replace("\\", "\\\\") for p in paths}
-    return sorted(p.lower() for p in paths)
-
-
 def scanned_text(path: Path) -> str:
     """Text that could hold a path: the whole file, or only the JSON header of a safetensors file."""
     if path.suffix == ".safetensors":
@@ -35,13 +29,6 @@ def scanned_text(path: Path) -> str:
             (header_len,) = struct.unpack("<Q", f.read(8))
             return f.read(header_len).decode("utf-8")
     return path.read_text(encoding="utf-8")
-
-
-def check_no_local_paths(name: str, text: str) -> None:
-    lowered = text.lower()
-    for needle in local_path_needles():
-        if needle in lowered:
-            raise ValueError(f"{name} contains the local path {needle}")
 
 
 def prepare(target: str, arabert: dict) -> tuple[str, list[Path], str]:
@@ -59,8 +46,8 @@ def prepare(target: str, arabert: dict) -> tuple[str, list[Path], str]:
 
     card = build_model_card(ROOT, target)
     for f in files:
-        check_no_local_paths(f.relative_to(ROOT).as_posix(), scanned_text(f))
-    check_no_local_paths("README.md", card)
+        check_no_local_paths(f.relative_to(ROOT).as_posix(), scanned_text(f), ROOT)
+    check_no_local_paths("README.md", card, ROOT)
     return repo_id(target), files, card
 
 

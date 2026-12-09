@@ -5,6 +5,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+# Longest complaint the API and the demo accept.
+MAX_TEXT_CHARS = 2000
+
 
 @dataclass(frozen=True)
 class Decision:

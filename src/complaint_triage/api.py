@@ -1,6 +1,6 @@
 """FastAPI service for the AraBERT models.
 
-Run: uv run --group train uvicorn complaint_triage.api:create_default_app --factory
+Run: uv run --group serve uvicorn complaint_triage.api:create_default_app --factory
 """
 
 from typing import Annotated, Protocol
@@ -10,9 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from complaint_triage.routing import route
-
-MAX_TEXT_CHARS = 2000
+from complaint_triage.routing import MAX_TEXT_CHARS, route
 
 
 class Predictor(Protocol):
